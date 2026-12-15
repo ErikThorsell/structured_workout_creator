@@ -109,8 +109,9 @@ export function MapView({ route, items, onRouteClick, pendingMarkerIndices = [] 
       segmentLayerRef.current.addLayer(overlay);
     }
 
-    // Fit map to route
-    map.fitBounds(routeLine.getBounds(), { padding: [20, 20] });
+    // Fit map to route. Not animated: Leaflet finishes an animated fit on a timer, and if the map is removed
+    // first (switching to Free mode, or starting a new workout) that timer throws.
+    map.fitBounds(routeLine.getBounds(), { padding: [20, 20], animate: false });
 
     // Click to place segment boundaries
     if (onRouteClick) {

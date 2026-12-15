@@ -20,7 +20,6 @@ const PIXEL = Buffer.from(
   'base64',
 );
 
-const SETTLE_MS = Number(process.env.SETTLE_MS ?? 800);
 const problems = [];
 const fail = (msg) => problems.push(msg);
 function check(cond, msg) {
@@ -97,6 +96,15 @@ await step('imports a GPX route and draws it on the map', async () => {
   check((await page.locator('.leaflet-tile-pane img').count()) > 0, 'map rendered no tiles');
 });
 
+// Unmounting the map while Leaflet's fit-to-route animation is pending throws "_leaflet_pos of undefined".
+// Any page error fails the run, so this only has to leave the map straight away and wait out the animation.
+await step('leaving and re-entering route mode right after loading a route does not throw', async () => {
+  await page.getByRole('button', { name: 'Free', exact: true }).click();
+  await page.getByRole('button', { name: 'Route', exact: true }).click();
+  await page.locator('.leaflet-container').waitFor({ timeout: 5000 });
+  await page.waitForTimeout(500);
+});
+
 await step('adds a segment to the end of the route', async () => {
   await page.getByRole('button', { name: /\+ Segment to end of route/ }).click();
   await page.getByText(/No segments yet/).waitFor({ state: 'hidden', timeout: 5000 });
@@ -135,9 +143,6 @@ await step('keeps the workout across a reload', async () => {
 });
 
 await step('free mode builds a FIT workout without a route', async () => {
-  // Leaflet animates the fit to the route; unmounting the map while that animation is pending throws
-  // "_leaflet_pos of undefined". Give it time to finish, as a person reading the map would.
-  await page.waitForTimeout(SETTLE_MS);
   page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'New workout' }).click();
   await page.getByText(/Upload a GPX file to see the route map/).waitFor({ timeout: 5000 });
