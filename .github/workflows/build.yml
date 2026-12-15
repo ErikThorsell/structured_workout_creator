@@ -7,6 +7,11 @@
 #                 retagged, not a rebuild). Renovate merging a new base digest is what produces a release.
 #   dispatch      the same as a push to main; `bump` picks which part of the version moves.
 #
+# The scanned image is also started the way the cluster runs it (read-only root, no capabilities) and driven in a
+# real browser by e2e/smoke.mjs: import a GPX route, add a segment, download the FIT and GPX exports. Unit tests
+# cover src/lib only, so this is what shows that a dependency update left the UI working. A failure fails
+# `gate/build`, so a dependency bump that breaks the app does not automerge, and nothing is published.
+#
 # The scan fails the build on any HIGH or CRITICAL finding that has a fix. Unfixed findings do not fail it:
 # nothing can be done about them here. A failed scan on main publishes nothing, so the cluster keeps running
 # the last good tag.
@@ -86,6 +91,36 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
+
+      # The image as the cluster runs it: read-only root filesystem, nginx's only writable path in /tmp.
+      - name: Start the image
+        run: |
+          docker run -d --name swb-smoke --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges -p 8080:8080 swb:scan
+          for i in $(seq 1 30); do
+            curl -fs -o /dev/null http://localhost:8080/ && exit 0
+            sleep 1
+          done
+          echo "the image did not answer on :8080" >&2
+          exit 1
+
+      - name: Install the smoke test
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Smoke test the image
+        working-directory: e2e
+        run: node smoke.mjs http://localhost:8080
+
+      - name: Show the container log
+        if: failure()
+        run: docker logs swb-smoke || true
+
+      - name: Stop the image
+        if: always()
+        run: docker rm -f swb-smoke || true
 
       - name: Choose the next version
         if: github.event_name != 'pull_request'
