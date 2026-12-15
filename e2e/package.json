@@ -1,0 +1,12 @@
+{
+  "name": "swb-smoke",
+  "private": true,
+  "type": "module",
+  "description": "Browser smoke test of the built image. Kept out of the app's package.json so the image build does not install it.",
+  "scripts": {
+    "smoke": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}
