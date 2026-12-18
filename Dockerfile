@@ -16,7 +16,7 @@ RUN npm run build
 # no libxslt/libexpat/curl. It is rebuilt upstream as fixes land, and `latest` is the only tag it
 # publishes for free, so the digest is the pin (Renovate bumps it). The container runs unprivileged on
 # :8080 with a read-only root filesystem; the config keeps all writable paths under /tmp.
-FROM cgr.dev/chainguard/nginx:latest@sha256:dbb76ce13d35ebf3d59a1d7bb9f3afc1cb294d420916b5ca045e62f9d6fce38f
+FROM cgr.dev/chainguard/nginx:latest@sha256:7ff998da7f7fefcffe972025e06e69d1e4f351f37f51a512d2a0c22baeb8605a
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY security-headers.conf /etc/nginx/security-headers.conf
